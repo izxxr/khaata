@@ -18,6 +18,7 @@
 - Dashboard overview card now has gradient instead of plain color
 - Transactions search now allows excluding selected categories and counterparties
   instead of selecting included ones
+- All text fields taking amount input now show numeric keyboard
 
 ### Bug Fixes
 

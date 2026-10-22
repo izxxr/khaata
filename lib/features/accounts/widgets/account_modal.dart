@@ -180,6 +180,7 @@ Future showAccountCreationModal(
                       label: Text("Opening Balance (optional)"),
                     ),
                     inputFormatters: [amountFormatter],
+                    keyboardType: TextInputType.number,
                     onSaved: (newValue) {
                       final amount = parseRawAmount(newValue, 1);
 

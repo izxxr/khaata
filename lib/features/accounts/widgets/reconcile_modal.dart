@@ -72,6 +72,7 @@ class _ReconcileModalState extends State<ReconcileModal> {
               constraints: BoxConstraints(minWidth: MediaQuery.of(context).size.width * 0.7)
             ),
             inputFormatters: [amountFormatter],
+            keyboardType: TextInputType.number,
             onChanged: (value) {
               final actualBalance = parseRawAmount(value, 1) ?? widget.balance;
 
