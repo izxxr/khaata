@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart' as drift;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:khaata/app/style.dart';
@@ -8,17 +7,11 @@ import 'package:khaata/features/transactions/widgets/amount_entry.dart';
 import 'package:khaata/features/transactions/services/transaction_repository.dart';
 
 class TransferModal extends StatefulWidget {
-  const new({
-    super.key,
-    required this.sourceAccount,
-  });
+  const new({super.key, required this.sourceAccount});
 
   final Account? sourceAccount;
 
-  static Future show(
-    BuildContext context,
-    Account? sourceAccount,
-  ) async {
+  static Future show(BuildContext context, Account? sourceAccount) async {
     await showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
@@ -33,7 +26,6 @@ class TransferModal extends StatefulWidget {
   @override
   State<TransferModal> createState() => _TransferModalState();
 }
-
 
 class _TransferModalState extends State<TransferModal> {
   int amount = 0;
@@ -64,45 +56,28 @@ class _TransferModalState extends State<TransferModal> {
                   children: [
                     Text(
                       "Transfer",
-                      style: Theme.of(context).textTheme.titleMedium
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
                     SizedBox(height: AppSpacing.sm),
                     Text(
                       "Send money from this account to another",
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).hintColor
-                      )
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: Theme.of(context).hintColor),
                     ),
                   ],
                 ),
                 Spacer(),
                 IconButton(
                   onPressed: () async {
-                    if (sourceAccount == null || destinationAccount == null) return;
+                    if (sourceAccount == null || destinationAccount == null) {
+                      return;
+                    }
 
-                    final repo = context.read<TransactionRepository>();
-                    final sourceTransactionId = await repo.createTransaction(
+                    await context.read<TransactionRepository>().createTransfer(
                       sourceAccount!.id,
-                      -amount,
-                      title: "Transfer to ${destinationAccount!.title}",
-                      createdAt: DateTime.now(),
-                    );
-
-                    if (!context.mounted) return;
-
-                    final destinationTransactionId = await repo.createTransaction(
                       destinationAccount!.id,
                       amount,
-                      title: "Received from ${destinationAccount!.title}",
                       createdAt: DateTime.now(),
-                      associatedTransactionId: sourceTransactionId,
-                    );
-
-                    if (!context.mounted) return;
-
-                    await repo.updateTransaction(
-                      sourceTransactionId,
-                      associatedTransactionId: drift.Value(destinationTransactionId)
                     );
 
                     if (!context.mounted) return;
@@ -110,8 +85,12 @@ class _TransferModalState extends State<TransferModal> {
                     Navigator.pop(context);
                   },
                   icon: Icon(Icons.done),
-                  style: IconButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.primaryContainer),
-                )
+                  style: IconButton.styleFrom(
+                    backgroundColor: Theme.of(context)
+                        .colorScheme
+                        .primaryContainer,
+                  ),
+                ),
               ],
             ),
             SizedBox(height: AppSpacing.xl),
@@ -133,11 +112,11 @@ class _TransferModalState extends State<TransferModal> {
               },
               onSaved: (newValue) {
                 destinationAccount = newValue;
-              }
-            )
+              },
+            ),
           ],
-        )
-      )
+        ),
+      ),
     );
   }
 }

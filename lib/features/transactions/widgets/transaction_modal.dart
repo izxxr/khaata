@@ -34,12 +34,10 @@ class TransactionModal extends StatefulWidget {
   static Future show(
     BuildContext context,
     int? accountId,
-    Transaction? transaction,
-    {
-      bool showAccountDropdown = false,
-      bool isNew = false
-    }
-  ) async {
+    Transaction? transaction, {
+    bool showAccountDropdown = false,
+    bool isNew = false,
+  }) async {
     await showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
@@ -62,7 +60,6 @@ class TransactionModal extends StatefulWidget {
   @override
   State<TransactionModal> createState() => _TransactionModalState();
 }
-
 
 class _TransactionModalState extends State<TransactionModal> {
   final _formKey = GlobalKey<FormState>();
@@ -91,7 +88,8 @@ class _TransactionModalState extends State<TransactionModal> {
     description = widget.transaction?.description ?? "";
     amount = widget.transaction?.amount ?? 0;
     sign = amount >= 0 ? 1 : -1;
-    accountId = widget.accountId ?? context.read<AppBloc>().state.defaultAccountId;
+    accountId =
+        widget.accountId ?? context.read<AppBloc>().state.defaultAccountId;
     categoryId = widget.transaction?.categoryId;
     counterpartyId = widget.transaction?.counterpartyId;
 
@@ -102,7 +100,7 @@ class _TransactionModalState extends State<TransactionModal> {
     }
 
     datetimeController = TextEditingController(
-      text: context.read<AppBloc>().state.formatDateTime(createdAt)
+      text: context.read<AppBloc>().state.formatDateTime(createdAt),
     );
   }
 
@@ -114,29 +112,21 @@ class _TransactionModalState extends State<TransactionModal> {
     super.dispose();
   }
 
-  void _updateTransaction(BuildContext context, Transaction transaction) async {
-    final repo = context.read<TransactionRepository>();
-
-    await repo.updateTransaction(
-      transaction.id,
-      title: title,
-      description: description,
-      amount: amount,
-      createdAt: createdAt,
-      categoryId: drift.Value(categoryId),
-      counterpartyId: drift.Value(counterpartyId)
-    );
-
-    if (!context.mounted) return;
-
-    if (transaction.associatedTransactionId != null) {
-      await repo.updateTransaction(
-        transaction.associatedTransactionId!,
-        description: description,
-        amount: -amount,
-        createdAt: createdAt,
-      );
-    }
+  Future<void> _updateTransaction(
+    BuildContext context,
+    Transaction transaction,
+  ) async {
+    await context
+        .read<TransactionRepository>()
+        .updateTransactionWithAssociation(
+          transaction,
+          title: title,
+          description: description,
+          amount: amount,
+          createdAt: createdAt,
+          categoryId: drift.Value(categoryId),
+          counterpartyId: drift.Value(counterpartyId),
+        );
   }
 
   @override
@@ -158,14 +148,13 @@ class _TransactionModalState extends State<TransactionModal> {
                     children: [
                       Text(
                         "${(widget.transaction != null && !widget.isNew) ? 'Modify' : 'Log'} Transaction",
-                        style: Theme.of(context).textTheme.titleMedium
+                        style: Theme.of(context).textTheme.titleMedium,
                       ),
                       SizedBox(height: AppSpacing.sm),
                       Text(
                         "${(widget.transaction != null && !widget.isNew) ? 'Edit' : 'Enter'} the transaction details",
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Theme.of(context).hintColor
-                        )
+                        style: Theme.of(context).textTheme.bodyMedium
+                            ?.copyWith(color: Theme.of(context).hintColor),
                       ),
                     ],
                   ),
@@ -183,29 +172,33 @@ class _TransactionModalState extends State<TransactionModal> {
                         // this only happens if no account exists already to choose
                         // from, in that case, create an account and also set it as
                         // the default account
-                        accountId = await context.read<AccountRepository>().createAccount("Default");
+                        accountId = await context
+                            .read<AccountRepository>()
+                            .createAccount("Default");
 
                         if (!context.mounted) return;
 
                         context.read<AppBloc>().add(
-                          DefaultAccountUpdated(accountId: accountId)
+                          DefaultAccountUpdated(accountId: accountId),
                         );
                       }
 
                       if (!context.mounted) return;
 
                       if (widget.transaction != null && !widget.isNew) {
-                        _updateTransaction(context, widget.transaction!);
+                        await _updateTransaction(context, widget.transaction!);
                       } else {
-                        await context.read<TransactionRepository>().createTransaction(
-                          accountId!,
-                          amount,
-                          title: title,
-                          description: description,
-                          createdAt: createdAt,
-                          categoryId: categoryId,
-                          counterpartyId: counterpartyId,
-                        );
+                        await context
+                            .read<TransactionRepository>()
+                            .createTransaction(
+                              accountId!,
+                              amount,
+                              title: title,
+                              description: description,
+                              createdAt: createdAt,
+                              categoryId: categoryId,
+                              counterpartyId: counterpartyId,
+                            );
                       }
 
                       _formKey.currentState!.reset();
@@ -215,8 +208,12 @@ class _TransactionModalState extends State<TransactionModal> {
                       Navigator.pop(context);
                     },
                     icon: Icon(Icons.done),
-                    style: IconButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.primaryContainer),
-                  )
+                    style: IconButton.styleFrom(
+                      backgroundColor: Theme.of(context)
+                          .colorScheme
+                          .primaryContainer,
+                    ),
+                  ),
                 ],
               ),
               SizedBox(height: AppSpacing.xl),
@@ -229,18 +226,18 @@ class _TransactionModalState extends State<TransactionModal> {
                 },
               ),
               SizedBox(height: AppSpacing.lg),
-              widget.showAccountDropdown ?
-                AccountsDropdown(
-                  key: _accountDropdownKey,
-                  accountId: accountId,
-                  onChanged: (newValue) {
-                    accountId = newValue?.id;
-                  },
-                  onSaved: (newValue) {
-                    accountId = newValue?.id;
-                  }
-                )
-              : SizedBox(),
+              widget.showAccountDropdown
+                  ? AccountsDropdown(
+                      key: _accountDropdownKey,
+                      accountId: accountId,
+                      onChanged: (newValue) {
+                        accountId = newValue?.id;
+                      },
+                      onSaved: (newValue) {
+                        accountId = newValue?.id;
+                      },
+                    )
+                  : SizedBox(),
               SizedBox(height: AppSpacing.md),
               TextFormField(
                 decoration: InputDecoration(
@@ -270,15 +267,19 @@ class _TransactionModalState extends State<TransactionModal> {
                 controller: datetimeController,
                 readOnly: true,
                 onTap: () async {
-                  createdAt = await showDateTimePickerModal(
-                    context,
-                    initialDateTime: createdAt
-                  ) ?? DateTime.now();
+                  createdAt =
+                      await showDateTimePickerModal(
+                        context,
+                        initialDateTime: createdAt,
+                      ) ??
+                      DateTime.now();
 
                   if (!context.mounted) return;
 
                   datetimeController.value = TextEditingValue(
-                    text: context.read<AppBloc>().state.formatDateTime(createdAt)
+                    text: context.read<AppBloc>().state.formatDateTime(
+                      createdAt,
+                    ),
                   );
                 },
                 decoration: const InputDecoration(
@@ -289,7 +290,9 @@ class _TransactionModalState extends State<TransactionModal> {
               ),
               SizedBox(height: AppSpacing.md),
               DropdownWithAction<Counterparty, int>(
-                stream: context.read<CounterpartyRepository>().watchCounterparties(),
+                stream: context
+                    .read<CounterpartyRepository>()
+                    .watchCounterparties(),
                 itemBuilder: (c) => DropdownMenuEntry<int>(
                   value: c.id,
                   label: c.name,
@@ -301,7 +304,7 @@ class _TransactionModalState extends State<TransactionModal> {
                 initialSelection: counterpartyId,
                 onNewItem: () async {
                   final newId = await CounterpartyModal.show(context, null);
-                  
+
                   setState(() {
                     counterpartyId = newId;
                   });
@@ -336,7 +339,7 @@ class _TransactionModalState extends State<TransactionModal> {
                   label: c.name,
                   leadingIcon: Icon(
                     Icons.category,
-                    color: KhaataColors.fromId(c.color).color
+                    color: KhaataColors.fromId(c.color).color,
                   ),
                 ),
                 labelText: "Category",
@@ -345,7 +348,7 @@ class _TransactionModalState extends State<TransactionModal> {
                 initialSelection: categoryId,
                 onNewItem: () async {
                   final newId = await CategoryModal.show(context, null);
-                  
+
                   setState(() {
                     categoryId = newId;
                   });
@@ -357,9 +360,9 @@ class _TransactionModalState extends State<TransactionModal> {
                 },
               ),
             ],
-          )
-        )
-      )
+          ),
+        ),
+      ),
     );
   }
 }
