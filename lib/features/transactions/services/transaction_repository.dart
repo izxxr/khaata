@@ -251,6 +251,10 @@ class TransactionRepository {
         db.accounts,
       )..where((a) => a.id.equals(destinationAccountId))).getSingle();
 
+      final source = await (db.select(
+        db.accounts,
+      )..where((a) => a.id.equals(sourceAccountId))).getSingle();
+
       final timestamp = createdAt ?? DateTime.now();
 
       final sourceTransactionId = await createTransaction(
@@ -263,7 +267,7 @@ class TransactionRepository {
       final destinationTransactionId = await createTransaction(
         destinationAccountId,
         amount,
-        title: 'Received from ${destination.title}',
+        title: 'Received from ${source.title}',
         createdAt: timestamp,
         associatedTransactionId: sourceTransactionId,
       );
