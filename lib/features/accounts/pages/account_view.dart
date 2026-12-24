@@ -11,7 +11,6 @@ import 'package:khaata/features/transactions/widgets/transaction_modal.dart';
 import 'package:khaata/features/transactions/widgets/transactions_list.dart';
 import 'package:khaata/features/transactions/widgets/transfer_modal.dart';
 
-
 /// View of an account showing balance and transactions from the account.
 class AccountView extends StatefulWidget {
   const new({super.key, required this.accountId});
@@ -22,7 +21,6 @@ class AccountView extends StatefulWidget {
   State<AccountView> createState() => _AccountViewState();
 }
 
-
 class _AccountViewState extends State<AccountView> {
   late Stream<Account> _accountWatcher;
 
@@ -32,8 +30,20 @@ class _AccountViewState extends State<AccountView> {
   @override
   void initState() {
     super.initState();
+    _accountWatcher = context.read<AccountRepository>().watchAccount(
+      widget.accountId,
+    );
+  }
 
-    _accountWatcher = context.read<AccountRepository>().watchAccount(widget.accountId);
+  @override
+  void didUpdateWidget(AccountView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.accountId != widget.accountId) {
+      _accountWatcher = context.read<AccountRepository>().watchAccount(
+        widget.accountId,
+      );
+    }
   }
 
   @override
@@ -59,9 +69,9 @@ class _AccountViewState extends State<AccountView> {
                 onPressed: () => showAccountCreationModal(
                   context,
                   _editAccountFormKey,
-                  account
+                  account,
                 ),
-              )
+              ),
             ],
           ),
           body: Padding(
@@ -81,12 +91,17 @@ class _AccountViewState extends State<AccountView> {
                   children: [
                     Text(
                       "Transactions",
-                      style: Theme.of(context).textTheme.titleMedium
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
-                  ]
+                  ],
                 ),
                 SizedBox(height: AppSpacing.sm),
-                Expanded(child: TransactionsList(accountIds: [account.id], basic: false)),
+                Expanded(
+                  child: TransactionsList(
+                    accountIds: [account.id],
+                    basic: false,
+                  ),
+                ),
               ],
             ),
           ),
@@ -104,7 +119,8 @@ class _AccountViewState extends State<AccountView> {
             ),
             overlayStyle: ExpandableFabOverlayStyle(
               // blur: 3,
-              color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.259)
+              color: Theme.of(context).colorScheme.surface
+                  .withValues(alpha: 0.259),
             ),
             children: [
               Row(
@@ -135,10 +151,10 @@ class _AccountViewState extends State<AccountView> {
                   ),
                 ],
               ),
-            ]
-          )
+            ],
+          ),
         );
-      }
+      },
     );
   }
 }

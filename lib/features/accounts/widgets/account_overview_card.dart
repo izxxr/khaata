@@ -22,8 +22,22 @@ class _AccountOverviewCardState extends State<AccountOverviewCard> {
   @override
   void initState() {
     super.initState();
+    _balanceStream = _watchAmounts();
+  }
 
-    _balanceStream = context.read<TransactionRepository>().watchAmounts(
+  @override
+  void didUpdateWidget(AccountOverviewCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.before != widget.before ||
+        oldWidget.after != widget.after ||
+        oldWidget.accountIds.join(',') != widget.accountIds.join(',')) {
+      _balanceStream = _watchAmounts();
+    }
+  }
+
+  Stream<(int, int, int)> _watchAmounts() {
+    return context.read<TransactionRepository>().watchAmounts(
       widget.accountIds,
       before: widget.before,
       after: widget.after,
@@ -36,7 +50,7 @@ class _AccountOverviewCardState extends State<AccountOverviewCard> {
       padding: EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(5)
+        borderRadius: BorderRadius.circular(5),
       ),
       width: double.infinity,
       child: StreamBuilder(
@@ -46,12 +60,16 @@ class _AccountOverviewCardState extends State<AccountOverviewCard> {
 
           if (snapshot.connectionState == ConnectionState.waiting) {
             child = CircularProgressIndicator();
-          }
-          else if (snapshot.data == null || snapshot.hasError) {
-            child = Text("0.00", style: Theme.of(context).textTheme.headlineLarge);
-          }
-          else {
-            child = Text(parseTransactionAmount(snapshot.data!.$1), style: Theme.of(context).textTheme.headlineLarge);
+          } else if (snapshot.data == null || snapshot.hasError) {
+            child = Text(
+              "0.00",
+              style: Theme.of(context).textTheme.headlineLarge,
+            );
+          } else {
+            child = Text(
+              parseTransactionAmount(snapshot.data!.$1),
+              style: Theme.of(context).textTheme.headlineLarge,
+            );
           }
 
           final data = snapshot.data ?? (0, 0, 0);
@@ -65,44 +83,49 @@ class _AccountOverviewCardState extends State<AccountOverviewCard> {
                     children: [
                       Text(
                         "Balance",
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: Theme.of(context).hintColor
-                        )
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(color: Theme.of(context).hintColor),
                       ),
                       SizedBox(height: AppSpacing.sm),
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          child,
-                        ]
+                        children: [child],
                       ),
-                    ]
+                    ],
                   ),
                   Spacer(),
-                  widget.accountIds.length == 1 ?
-                    IconButton(
-                      onPressed: () async {
-                        final reconcileId = await ReconcileModal.show(context, widget.accountIds.first, data.$1);
+                  widget.accountIds.length == 1
+                      ? IconButton(
+                          onPressed: () async {
+                            final reconcileId = await ReconcileModal.show(
+                              context,
+                              widget.accountIds.first,
+                              data.$1,
+                            );
 
-                        if (reconcileId == null || !context.mounted) return;
+                            if (reconcileId == null || !context.mounted) return;
 
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: const Text('Account balance reconciled successfully'),
-                            duration: const Duration(seconds: 3),
-                            persist: false,
-                            action: SnackBarAction(
-                              label: 'Undo',
-                              onPressed: () async {
-                                await context.read<TransactionRepository>().deleteTransaction(reconcileId);
-                              },
-                            ),
-                          ),
-                        );
-                      },
-                      icon: Icon(Icons.sync_alt)
-                    )
-                  : SizedBox()
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: const Text(
+                                  'Account balance reconciled successfully',
+                                ),
+                                duration: const Duration(seconds: 3),
+                                persist: false,
+                                action: SnackBarAction(
+                                  label: 'Undo',
+                                  onPressed: () async {
+                                    await context
+                                        .read<TransactionRepository>()
+                                        .deleteTransaction(reconcileId);
+                                  },
+                                ),
+                              ),
+                            );
+                          },
+                          icon: Icon(Icons.sync_alt),
+                        )
+                      : SizedBox(),
                 ],
               ),
               SizedBox(height: AppSpacing.lg),
@@ -113,16 +136,14 @@ class _AccountOverviewCardState extends State<AccountOverviewCard> {
                     children: [
                       Text(
                         "Income",
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: Theme.of(context).hintColor
-                        )
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(color: Theme.of(context).hintColor),
                       ),
                       SizedBox(height: AppSpacing.sm),
                       Text(
                         parseTransactionAmount(data.$2),
-                        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                          color: Colors.green.shade500
-                        )
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(color: Colors.green.shade500),
                       ),
                     ],
                   ),
@@ -132,25 +153,23 @@ class _AccountOverviewCardState extends State<AccountOverviewCard> {
                     children: [
                       Text(
                         "Spending",
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: Theme.of(context).hintColor
-                        )
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(color: Theme.of(context).hintColor),
                       ),
                       SizedBox(height: AppSpacing.sm),
                       Text(
                         parseTransactionAmount(data.$3),
-                        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                          color: Colors.redAccent
-                        )
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(color: Colors.redAccent),
                       ),
                     ],
                   ),
                   Spacer(),
-                ]
-              )
-            ]
+                ],
+              ),
+            ],
           );
-        }
+        },
       ),
     );
   }
