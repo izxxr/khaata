@@ -174,7 +174,7 @@ class _TransactionModalState extends State<TransactionModal> {
                         // the default account
                         accountId = await context
                             .read<AccountRepository>()
-                            .createAccount("Default");
+                            .ensureAccount(accountId);
 
                         if (!context.mounted) return;
 

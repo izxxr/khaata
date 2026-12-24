@@ -24,7 +24,6 @@ class AccountView extends StatefulWidget {
 class _AccountViewState extends State<AccountView> {
   late Stream<Account> _accountWatcher;
 
-  final _editAccountFormKey = GlobalKey<FormState>();
   final _fabKey = GlobalKey<ExpandableFabState>();
 
   @override
@@ -66,11 +65,7 @@ class _AccountViewState extends State<AccountView> {
             actions: [
               IconButton(
                 icon: Icon(Icons.edit),
-                onPressed: () => showAccountCreationModal(
-                  context,
-                  _editAccountFormKey,
-                  account,
-                ),
+                onPressed: () => showAccountCreationModal(context, account),
               ),
             ],
           ),

@@ -43,7 +43,7 @@ void main() {
 
       expect(destination.accountId, destinationId);
       expect(destination.amount, 2500);
-      expect(destination.title, 'Received from Savings');
+      expect(destination.title, 'Received from Checking');
       expect(destination.associatedTransactionId, sourceId2);
 
       expect(source.createdAt, createdAt);
