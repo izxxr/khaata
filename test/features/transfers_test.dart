@@ -6,13 +6,13 @@ import 'package:khaata/features/transactions/services/transaction_repository.dar
 
 void main() {
   late AppDatabase db;
-  late AccountRepository accountRepository;
-  late TransactionRepository transactionRepository;
+  late AccountRepository accounts;
+  late TransactionRepository transactions;
 
   setUp(() {
     db = AppDatabase(NativeDatabase.memory());
-    accountRepository = AccountRepository(db: db);
-    transactionRepository = TransactionRepository(db: db);
+    accounts = AccountRepository(db: db);
+    transactions = TransactionRepository(db: db);
   });
 
   tearDown(() async {
@@ -22,12 +22,16 @@ void main() {
   test(
     'createTransfer creates reciprocal linked transactions atomically',
     () async {
-      final sourceId = await accountRepository.createAccount('Checking');
-      final destinationId = await accountRepository.createAccount('Savings');
+      final sourceId = await accounts.createAccount('Checking');
+      final destinationId = await accounts.createAccount('Savings');
       final createdAt = DateTime(2026, 1, 2, 10, 30);
 
-      final (sourceId2, destinationId2) = await transactionRepository
-          .createTransfer(sourceId, destinationId, 2500, createdAt: createdAt);
+      final (sourceId2, destinationId2) = await transactions.createTransfer(
+        sourceId,
+        destinationId,
+        2500,
+        createdAt: createdAt,
+      );
 
       final source = await (db.select(
         db.transactions,
@@ -45,21 +49,20 @@ void main() {
       expect(destination.amount, 2500);
       expect(destination.title, 'Received from Checking');
       expect(destination.associatedTransactionId, sourceId2);
-
       expect(source.createdAt, createdAt);
       expect(destination.createdAt, createdAt);
     },
   );
 
   test('createTransfer rejects invalid amounts and equal accounts', () async {
-    final accountId = await accountRepository.createAccount('Checking');
+    final accountId = await accounts.createAccount('Checking');
 
     expect(
-      () => transactionRepository.createTransfer(accountId, accountId, 100),
+      () => transactions.createTransfer(accountId, accountId, 100),
       throwsArgumentError,
     );
     expect(
-      () => transactionRepository.createTransfer(accountId, accountId, 0),
+      () => transactions.createTransfer(accountId, accountId, 0),
       throwsArgumentError,
     );
   });
@@ -67,19 +70,20 @@ void main() {
   test(
     'linked transaction updates mirror amount, date, and description',
     () async {
-      final sourceAccountId = await accountRepository.createAccount('Checking');
-      final destinationAccountId = await accountRepository.createAccount(
-        'Savings',
+      final sourceAccountId = await accounts.createAccount('Checking');
+      final destinationAccountId = await accounts.createAccount('Savings');
+      final (sourceId, destinationId) = await transactions.createTransfer(
+        sourceAccountId,
+        destinationAccountId,
+        1000,
       );
-      final (sourceId, destinationId) = await transactionRepository
-          .createTransfer(sourceAccountId, destinationAccountId, 1000);
 
       final source = await (db.select(
         db.transactions,
       )..where((t) => t.id.equals(sourceId))).getSingle();
       final updatedAt = DateTime(2026, 2, 3, 12, 15);
 
-      await transactionRepository.updateTransactionWithAssociation(
+      await transactions.updateTransactionWithAssociation(
         source,
         title: 'Updated transfer',
         amount: -1500,
@@ -97,7 +101,6 @@ void main() {
       expect(updatedSource.amount, -1500);
       expect(updatedSource.description, 'Updated description');
       expect(updatedSource.createdAt, updatedAt);
-
       expect(updatedDestination.amount, 1500);
       expect(updatedDestination.description, 'Updated description');
       expect(updatedDestination.createdAt, updatedAt);
@@ -105,39 +108,32 @@ void main() {
   );
 
   test(
-    'reconcileAccount creates the existing reconciliation transaction',
-    () async {
-      final accountId = await accountRepository.createAccount('Checking');
-      final createdAt = DateTime(2026, 3, 4, 9, 45);
-
-      final transactionId = await transactionRepository.reconcileAccount(
-        accountId,
-        -375,
-        createdAt: createdAt,
-      );
-
-      final transaction = await (db.select(
-        db.transactions,
-      )..where((t) => t.id.equals(transactionId))).getSingle();
-
-      expect(transaction.accountId, accountId);
-      expect(transaction.amount, -375);
-      expect(transaction.title, 'Reconcile balance with source');
-      expect(transaction.createdAt, createdAt);
-    },
-  );
-
-  test(
     'invalid transfer source leaves no partial transfer transactions',
     () async {
-      final destinationId = await accountRepository.createAccount('Savings');
+      final destinationId = await accounts.createAccount('Savings');
 
       await expectLater(
-        transactionRepository.createTransfer(999, destinationId, 100),
+        transactions.createTransfer(999, destinationId, 100),
         throwsA(isA<Object>()),
       );
 
       expect(await db.select(db.transactions).get(), isEmpty);
     },
   );
+
+  test('deleting one side cascades to the associated transfer side', () async {
+    final sourceId = await accounts.createAccount('Checking');
+    final destinationId = await accounts.createAccount('Savings');
+    final (sourceTransactionId, destinationTransactionId) = await transactions
+        .createTransfer(sourceId, destinationId, 500);
+
+    await transactions.deleteTransaction(sourceTransactionId);
+
+    expect(
+      await (db.select(
+        db.transactions,
+      )..where((t) => t.id.equals(destinationTransactionId))).get(),
+      isEmpty,
+    );
+  });
 }

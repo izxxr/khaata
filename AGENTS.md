@@ -137,7 +137,7 @@ Use the platform-specific build command appropriate to the target.
 
 ## Testing notes
 
-- Migration tests verify all generated Drift schema transitions and include placeholder data-integrity test lists.
-- There is currently no integration-test directory or substantial repository/widget test suite.
+- Migration tests verify all generated Drift schema transitions.
+- Repository tests cover isolated accounts, reactive refactors, compound writes, import/export, date boundaries, search, cascades, and core business rules in `test/features/`.
 - Add Drift tests for database behavior and Flutter tests for widgets when changing repositories or UI flows.
 - Migration changes require both generated Drift code and schema fixture updates to remain consistent.
