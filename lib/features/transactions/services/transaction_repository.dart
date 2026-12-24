@@ -99,9 +99,9 @@ class TransactionRepository {
     var manager = db.managers.transactions;
     var query = accountIds.isNotEmpty
         ? manager.filter((f) => f.accountId.id.isIn(accountIds))
-        : manager.filter(
-            (f) => f.accountId.isolatedAccount(includeIsolatedAccounts),
-          );
+        : includeIsolatedAccounts
+        ? manager
+        : manager.filter((f) => f.accountId.isolatedAccount(false));
 
     if (after != null) {
       query = query.filter((f) => f.createdAt.isAfterOrOn(after));
