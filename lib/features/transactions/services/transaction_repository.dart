@@ -104,11 +104,11 @@ class TransactionRepository {
           );
 
     if (after != null) {
-      query = query.filter((f) => f.createdAt.isAfter(after));
+      query = query.filter((f) => f.createdAt.isAfterOrOn(after));
     }
 
     if (before != null) {
-      query = query.filter((f) => f.createdAt.isBefore(before));
+      query = query.filter((f) => f.createdAt.isBeforeOrOn(before));
     }
 
     if (excludeCategoryIds != null) {

@@ -8,7 +8,6 @@ import 'package:khaata/features/accounts/services/account_repository.dart';
 import 'package:khaata/features/transactions/services/category_repository.dart';
 import 'package:khaata/features/transactions/services/counterparty_repository.dart';
 
-
 class Filters {
   const new({
     required this.accounts,
@@ -25,12 +24,10 @@ class Filters {
   final Set<Counterparty>? excludeCounterparties;
 
   static Filters getDefault(
-    List<Account> accounts,
-    {
-      List<Category>? excludeCategories,
-      List<Counterparty>? excludeCounterparties,
-    }
-  ) {
+    List<Account> accounts, {
+    List<Category>? excludeCategories,
+    List<Counterparty>? excludeCounterparties,
+  }) {
     final selectedAccounts = accounts.toSet();
     selectedAccounts.removeWhere((a) => a.isolatedAccount);
 
@@ -39,6 +36,10 @@ class Filters {
       excludeCategories: excludeCategories?.toSet() ?? {},
       excludeCounterparties: excludeCounterparties?.toSet() ?? {},
     );
+  }
+
+  static DateTime endOfDay(DateTime date) {
+    return DateTime(date.year, date.month, date.day, 23, 59, 59, 999);
   }
 
   static String? getRangeLabel(DateTime? before, DateTime? after) {
@@ -52,7 +53,6 @@ class Filters {
     return "$afterLabel - $beforeLabel";
   }
 }
-
 
 class FiltersModal extends StatefulWidget {
   const new({
@@ -70,13 +70,13 @@ class FiltersModal extends StatefulWidget {
 
   static Future<Filters?> show(
     BuildContext context,
-    Filters? existingFilter,
-    {
-      List<Account>? accounts,
-      bool additional = false
-    }
-  ) async {
-    accounts = accounts ?? await context.read<AccountRepository>().watchAccounts().first;
+    Filters? existingFilter, {
+    List<Account>? accounts,
+    bool additional = false,
+  }) async {
+    accounts =
+        accounts ??
+        await context.read<AccountRepository>().watchAccounts().first;
 
     if (!context.mounted) return null;
 
@@ -84,11 +84,17 @@ class FiltersModal extends StatefulWidget {
     List<Counterparty>? counterparties;
 
     if (additional) {
-      categories = await context.read<CategoryRepository>().watchCategories().first;
+      categories = await context
+          .read<CategoryRepository>()
+          .watchCategories()
+          .first;
 
       if (!context.mounted) return null;
 
-      counterparties = await context.read<CounterpartyRepository>().watchCounterparties().first;
+      counterparties = await context
+          .read<CounterpartyRepository>()
+          .watchCounterparties()
+          .first;
     }
 
     if (!context.mounted) return null;
@@ -100,11 +106,13 @@ class FiltersModal extends StatefulWidget {
       ),
       builder: (BuildContext context) {
         return FiltersModal(
-          filter: existingFilter ?? Filters.getDefault(
-            accounts!,
-            excludeCategories: [],
-            excludeCounterparties: []
-          ),
+          filter:
+              existingFilter ??
+              Filters.getDefault(
+                accounts!,
+                excludeCategories: [],
+                excludeCounterparties: [],
+              ),
           accounts: accounts!,
           categories: categories,
           counterparties: counterparties,
@@ -116,7 +124,6 @@ class FiltersModal extends StatefulWidget {
   @override
   State<FiltersModal> createState() => _FiltersModalState();
 }
-
 
 class _FiltersModalState extends State<FiltersModal> {
   late Set<Account> selectedAccounts;
@@ -130,9 +137,13 @@ class _FiltersModalState extends State<FiltersModal> {
   void initState() {
     super.initState();
 
-    selectedAccounts = widget.filter.accounts;
-    excludedCategories = widget.filter.excludeCategories;
-    excludedCounterparties = widget.filter.excludeCounterparties;
+    selectedAccounts = {...widget.filter.accounts};
+    excludedCategories = widget.filter.excludeCategories == null
+        ? null
+        : {...widget.filter.excludeCategories!};
+    excludedCounterparties = widget.filter.excludeCounterparties == null
+        ? null
+        : {...widget.filter.excludeCounterparties!};
     before = widget.filter.before;
     after = widget.filter.after;
     additional = widget.categories != null;
@@ -160,7 +171,9 @@ class _FiltersModalState extends State<FiltersModal> {
           },
           labelBuilder: (v) {
             if (v.isEmpty) return "No categories excluded";
-            if (v.length == widget.categories!.length) return "All categories excluded";
+            if (v.length == widget.categories!.length) {
+              return "All categories excluded";
+            }
             if (v.length == 1) return "1 category excluded";
 
             return "${v.length} categories excluded";
@@ -182,7 +195,9 @@ class _FiltersModalState extends State<FiltersModal> {
           trailing: Icon(Icons.people),
           labelBuilder: (v) {
             if (v.isEmpty) return "No counterparties excluded";
-            if (v.length == widget.counterparties!.length) return "All counterparties excluded";
+            if (v.length == widget.counterparties!.length) {
+              return "All counterparties excluded";
+            }
             if (v.length == 1) return "1 counterparty excluded";
 
             return "${v.length} counterparties excluded";
@@ -208,7 +223,7 @@ class _FiltersModalState extends State<FiltersModal> {
                   children: [
                     Text(
                       "Filters",
-                      style: Theme.of(context).textTheme.titleMedium
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ],
                 ),
@@ -221,7 +236,7 @@ class _FiltersModalState extends State<FiltersModal> {
                         widget.accounts,
                         excludeCategories: [],
                         excludeCounterparties: [],
-                      )
+                      ),
                     );
 
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -244,12 +259,16 @@ class _FiltersModalState extends State<FiltersModal> {
                         excludeCounterparties: excludedCounterparties,
                         before: before,
                         after: after,
-                      )
+                      ),
                     );
                   },
                   icon: Icon(Icons.done),
-                  style: IconButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.primaryContainer),
-                )
+                  style: IconButton.styleFrom(
+                    backgroundColor: Theme.of(context)
+                        .colorScheme
+                        .primaryContainer,
+                  ),
+                ),
               ],
             ),
             SizedBox(height: AppSpacing.xl),
@@ -258,13 +277,14 @@ class _FiltersModalState extends State<FiltersModal> {
               selected: selectedAccounts,
               width: double.infinity,
               itemLeadingBuilder: (item) => SizedBox(width: AppSpacing.sm),
-              itemTrailingBuilder: (item) =>
-                item.isolatedAccount ?
-                  Row(children: [
-                    SizedBox(width: AppSpacing.md),
-                    Icon(Icons.money_off, color: Colors.orange)
-                  ])
-                : SizedBox(),
+              itemTrailingBuilder: (item) => item.isolatedAccount
+                  ? Row(
+                      children: [
+                        SizedBox(width: AppSpacing.md),
+                        Icon(Icons.money_off, color: Colors.orange),
+                      ],
+                    )
+                  : SizedBox(),
               trailing: Icon(Icons.account_balance),
               onChanged: (v) {
                 if (v.isEmpty) {
@@ -277,7 +297,9 @@ class _FiltersModalState extends State<FiltersModal> {
                 });
               },
               labelBuilder: (v) {
-                if (v.length == widget.accounts.length) return "All accounts included";
+                if (v.length == widget.accounts.length) {
+                  return "All accounts included";
+                }
                 if (v.length == 1) return "1 account included";
                 return "${v.length} accounts included";
               },
@@ -296,7 +318,11 @@ class _FiltersModalState extends State<FiltersModal> {
                 DropdownMenuEntry(value: 3, label: "Last 30 days"),
                 DropdownMenuEntry(value: 4, label: "Last 7 days"),
                 DropdownMenuEntry(value: 5, label: "Last 24 hours"),
-                DropdownMenuEntry(value: 6, label: "Custom...", style: ElevatedButton.styleFrom(foregroundColor: Colors.blue)),
+                DropdownMenuEntry(
+                  value: 6,
+                  label: "Custom...",
+                  style: ElevatedButton.styleFrom(foregroundColor: Colors.blue),
+                ),
               ],
               onSelected: (value) async {
                 final now = DateTime.now();
@@ -306,7 +332,7 @@ class _FiltersModalState extends State<FiltersModal> {
                 DateTime? newAfter;
 
                 if (value == 0) {
-                  newAfter  = today.copyWith(day: 1);
+                  newAfter = today.copyWith(day: 1);
                 } else if (value == 1) {
                   newAfter = today.subtract(Duration(days: now.weekday - 1));
                 } else if (value == 2) {
@@ -327,7 +353,7 @@ class _FiltersModalState extends State<FiltersModal> {
                   if (range == null) return;
 
                   newAfter = range.start;
-                  newBefore = range.end;
+                  newBefore = Filters.endOfDay(range.end);
                 }
 
                 setState(() {
@@ -335,10 +361,10 @@ class _FiltersModalState extends State<FiltersModal> {
                   after = newAfter;
                 });
               },
-            )
-          ]
-        )
-      )
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
