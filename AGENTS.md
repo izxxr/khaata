@@ -22,7 +22,7 @@ Khaata is a cross-platform Flutter personal-finance tracker using a local SQLite
 - `lib/features/transactions/`: transaction, category, and counterparty pages/widgets plus their repositories.
 - `lib/features/insights/`: transaction filters, aggregate summary widgets, and the insights page.
 - `lib/features/onboarding/`: introductory onboarding flow.
-- `lib/features/settings/`: settings UI and JSON import/export implementation.
+- `lib/features/settings/`: settings UI and file handling; JSON import/export logic lives in `services/import_export.dart`.
 - `lib/database/`: Drift table declarations, database setup, migrations, and generated files.
 - `lib/database/tables/`: account, transaction, category, and counterparty table definitions.
 - `lib/common/`: formatting, colors, and small helpers.
@@ -37,7 +37,7 @@ The app uses feature-oriented folders with repositories as the UI-to-database bo
 `UI widget -> Repository -> Drift/SQLite -> Drift watch stream -> StreamBuilder -> UI`
 
 - `RepositoryProvider` registers `AccountRepository`, `TransactionRepository`, `CategoryRepository`, and `CounterpartyRepository` at startup.
-- Feature repositories perform CRUD and reactive aggregate/list queries.
+- Feature repositories perform CRUD and reactive aggregate/list queries, and own multi-step operations that must be atomic or coordinated: `TransactionRepository` handles transfers, associated transaction updates, and reconciliation; `AccountRepository` handles account creation with an opening balance and the fallback default account.
 - Database mutations are followed by automatic UI refresh because relevant queries use Drift `watch()`/`watchSingle()`.
 - Pages usually use `StreamBuilder`, not feature-level Bloc/Cubit classes.
 - `AppBloc` manages only global preferences and onboarding state.
@@ -78,6 +78,7 @@ Foreign keys are enabled with `PRAGMA foreign_keys = ON` before the database ope
 - `parseRawAmount()` is the helper for converting entered text to cents.
 - Isolated accounts are excluded from overall totals and default insight filters.
 - When a user explicitly selects isolated accounts in the account filter, include their transactions in insights and history as selected.
+- Date filters are inclusive at both the `after` and `before` boundaries; custom range end dates are normalized to the end of that day.
 - Overall balance is the sum of transactions.
 - Income is the sum of positive transactions.
 - Spending is returned/displayed as the absolute sum of negative transactions.
@@ -104,9 +105,9 @@ Foreign keys are enabled with `PRAGMA foreign_keys = ON` before the database ope
 
 ## Import/export
 
-Settings exports accounts, categories, counterparties, and transactions as JSON. Integer database IDs are replaced by temporary UUID virtual IDs during export so they can be remapped during import.
+`ImportExportService` in `lib/features/settings/services/import_export.dart` handles JSON serialization, virtual UUID mapping, foreign-key remapping, and database sequencing. Settings owns file selection and saving. Integer database IDs are replaced by temporary UUID virtual IDs during export so they can be remapped during import.
 
-Import adds data alongside existing records. Duplicate detection and merging are not implemented yet and should not be assumed. Import currently inserts in dependency order and resolves associated transaction IDs in a second pass.
+Import runs in a single Drift transaction, inserts records in dependency order, and resolves associated transaction IDs in a second pass. Import adds data alongside existing records. Duplicate detection and merging are not implemented yet and should not be assumed.
 
 ## Development commands
 
@@ -138,6 +139,6 @@ Use the platform-specific build command appropriate to the target.
 ## Testing notes
 
 - Migration tests verify all generated Drift schema transitions.
-- Repository tests cover isolated accounts, reactive refactors, compound writes, import/export, date boundaries, search, cascades, and core business rules in `test/features/`.
+- Focused repository test files in `test/features/` cover accounts/opening balances, cents and totals, isolated accounts, transfers, reconciliation, filters/date boundaries, transaction search, import/export, and foreign-key cascades.
 - Add Drift tests for database behavior and Flutter tests for widgets when changing repositories or UI flows.
 - Migration changes require both generated Drift code and schema fixture updates to remain consistent.
