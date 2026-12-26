@@ -12,14 +12,19 @@ class ReconcileModal extends StatefulWidget {
   final int balance;
 
   /// Shows the reconcile modal.
-  /// 
+  ///
   /// Returns the ID of transaction that reconciled balance. If reconcilation
   /// wasn't done (user canceled), null is returned.
-  static Future<int?> show(BuildContext context, int accountId, int balance) async {
+  static Future<int?> show(
+    BuildContext context,
+    int accountId,
+    int balance,
+  ) async {
     final result = await showDialog<int?>(
       context: context,
       barrierDismissible: true,
-      builder: (context) => ReconcileModal(accountId: accountId, balance: balance),
+      builder: (context) =>
+          ReconcileModal(accountId: accountId, balance: balance),
     );
 
     return result; // Returns false if user taps outside
@@ -55,11 +60,15 @@ class _ReconcileModalState extends State<ReconcileModal> {
           SizedBox(height: AppSpacing.xl),
           TextField(
             readOnly: true,
-            controller: TextEditingController(text: parseTransactionAmount(widget.balance)),
+            controller: TextEditingController(
+              text: parseTransactionAmount(widget.balance),
+            ),
             decoration: InputDecoration(
               label: Text("Current Balance"),
               suffixIcon: Icon(Icons.account_balance),
-              constraints: BoxConstraints(minWidth: MediaQuery.of(context).size.width * 0.7)
+              constraints: BoxConstraints(
+                minWidth: MediaQuery.of(context).size.width * 0.7,
+              ),
             ),
           ),
           SizedBox(height: AppSpacing.md),
@@ -69,7 +78,9 @@ class _ReconcileModalState extends State<ReconcileModal> {
             decoration: InputDecoration(
               label: Text("Actual Balance"),
               suffixIcon: Icon(Icons.account_balance_wallet),
-              constraints: BoxConstraints(minWidth: MediaQuery.of(context).size.width * 0.7)
+              constraints: BoxConstraints(
+                minWidth: MediaQuery.of(context).size.width * 0.7,
+              ),
             ),
             inputFormatters: [amountFormatter],
             keyboardType: TextInputType.number,
@@ -78,7 +89,12 @@ class _ReconcileModalState extends State<ReconcileModal> {
 
               setState(() {
                 _differenceValue = actualBalance - widget.balance;
-                _differenceController.value = TextEditingValue(text: parseTransactionAmount(_differenceValue, explicitSign: true));
+                _differenceController.value = TextEditingValue(
+                  text: parseTransactionAmount(
+                    _differenceValue,
+                    explicitSign: true,
+                  ),
+                );
               });
             },
           ),
@@ -89,7 +105,9 @@ class _ReconcileModalState extends State<ReconcileModal> {
             decoration: InputDecoration(
               label: Text("Difference"),
               suffixIcon: Icon(Icons.difference, color: color),
-              constraints: BoxConstraints(minWidth: MediaQuery.of(context).size.width * 0.7)
+              constraints: BoxConstraints(
+                minWidth: MediaQuery.of(context).size.width * 0.7,
+              ),
             ),
             style: TextStyle(color: color),
           ),
@@ -98,23 +116,26 @@ class _ReconcileModalState extends State<ReconcileModal> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, null),
-          child: const Text('Cancel')
+          child: const Text('Cancel'),
         ),
         ElevatedButton(
-          onPressed: _differenceValue == 0 ? null : () async {
-            if (_differenceValue == 0) return;
+          onPressed: _differenceValue == 0
+              ? null
+              : () async {
+                  if (_differenceValue == 0) return;
 
-            final reconcileId = await context.read<TransactionRepository>().createTransaction(
-              widget.accountId,
-              _differenceValue,
-              title: "Reconcile balance with source",
-              createdAt: DateTime.now(),
-            );
+                  final reconcileId = await context
+                      .read<TransactionRepository>()
+                      .reconcileAccount(
+                        widget.accountId,
+                        _differenceValue,
+                        createdAt: DateTime.now(),
+                      );
 
-            if (!context.mounted) return;
+                  if (!context.mounted) return;
 
-            Navigator.pop(context, reconcileId);
-          },
+                  Navigator.pop(context, reconcileId);
+                },
           child: Text("Reconcile"),
         ),
       ],

@@ -25,7 +25,6 @@ class AccountsDropdown extends StatefulWidget {
   State<AccountsDropdown> createState() => _AccountsDropdownState();
 }
 
-
 class _AccountsDropdownState extends State<AccountsDropdown> {
   late int? accountId;
 
@@ -37,45 +36,54 @@ class _AccountsDropdownState extends State<AccountsDropdown> {
   }
 
   @override
+  void didUpdateWidget(AccountsDropdown oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (oldWidget.accountId != widget.accountId ||
+        oldWidget.exclude != widget.exclude) {
+      accountId = widget.accountId;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return StreamBuilder(
       stream: context.read<AccountRepository>().watchAccounts(),
       builder: (context, snapshot) {
-        if (snapshot.data == null || snapshot.connectionState == ConnectionState.waiting) {
+        if (snapshot.data == null ||
+            snapshot.connectionState == ConnectionState.waiting) {
           return DropdownButtonFormField(
             hint: Text("Loading..."),
             items: [],
             onChanged: (v) {},
-            decoration: InputDecoration(
-              enabled: false
-            ),
+            decoration: InputDecoration(enabled: false),
           );
         }
 
         var accounts = snapshot.data!
-          .where((a) => !(widget.exclude?.contains(a.id) ?? false))
-          .map(
-            (a) => DropdownMenuItem(
-              value: a.id,
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.account_balance,
-                    color: KhaataColors.fromId(a.color).color
-                  ),
-                  SizedBox(width: AppSpacing.md), // Gives space between icon and text
-                  Text(a.title),
-                ]
+            .where((a) => !(widget.exclude?.contains(a.id) ?? false))
+            .map(
+              (a) => DropdownMenuItem(
+                value: a.id,
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.account_balance,
+                      color: KhaataColors.fromId(a.color).color,
+                    ),
+                    SizedBox(
+                      width: AppSpacing.md,
+                    ), // Gives space between icon and text
+                    Text(a.title),
+                  ],
+                ),
               ),
             )
-          ).toList();
+            .toList();
 
         accounts = [
-          DropdownMenuItem(
-            value: null,
-            child: Text("None")
-          ),
-          ...accounts
+          DropdownMenuItem(value: null, child: Text("None")),
+          ...accounts,
         ];
 
         final accountIds = snapshot.data!.map((e) => e.id).toSet();
@@ -102,20 +110,20 @@ class _AccountsDropdownState extends State<AccountsDropdown> {
 
             accountId = v;
           }),
-          onSaved: (v) => (v) => setState(() {
+          onSaved: (v) {
             if (v != null) {
               widget.onSaved(snapshot.data!.firstWhere((a) => a.id == v));
             } else {
               widget.onSaved(null);
             }
 
-            accountId = v;
-          }),
-          decoration: InputDecoration(
-            label: Text(widget.labelText),
-          ),
+            setState(() {
+              accountId = v;
+            });
+          },
+          decoration: InputDecoration(label: Text(widget.labelText)),
         );
-      }
+      },
     );
   }
 }

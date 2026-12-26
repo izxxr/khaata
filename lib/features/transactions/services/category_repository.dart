@@ -15,46 +15,51 @@ class CategoryRepository {
 
   /// Get a category by its ID.
   Future<Category> getCategory(int id) {
-    return (db.select(db.categories)..where((c) => c.id.equals(id))).getSingle();
+    return (db.select(
+      db.categories,
+    )..where((c) => c.id.equals(id))).getSingle();
   }
 
   /// Creates category from the provided JSON data.
-  /// 
+  ///
   /// Returns the ID of created category.
   Future<int> createCategoryFromJson(Map<String, dynamic> data) async {
-    return await db.into(db.categories).insert(CategoriesCompanion.insert(
-      name: data["name"],
-      color: wrapValue(data["color"])
-    ));
+    return await db
+        .into(db.categories)
+        .insert(
+          CategoriesCompanion.insert(
+            name: data["name"],
+            color: wrapValue(data["color"]),
+          ),
+        );
   }
 
   /// Creates a new category with given details.
-  /// 
+  ///
   /// Returns the ID of created category.
-  Future<int> createCategory(
-    String name,
-    {
-      KhaataColors? color,
-    }
-  ) async {
-    return await db.into(db.categories).insert(CategoriesCompanion.insert(
-      name: name,
-      color: color != null ? Value(color.id) : Value.absent(),
-    ));
+  Future<int> createCategory(String name, {KhaataColors? color}) async {
+    return await db
+        .into(db.categories)
+        .insert(
+          CategoriesCompanion.insert(
+            name: name,
+            color: color != null ? Value(color.id) : Value.absent(),
+          ),
+        );
   }
 
   /// Updates a category.
   Future<void> updateCategory(
-    int id,
-    {
-      String? name,
-      KhaataColors? color,
-    }
-  ) async {
-    await (db.update(db.categories)..where((t) => t.id.equals(id))).write(CategoriesCompanion(
-      name: name != null ? Value(name) : Value.absent(),
-      color: color != null ? Value(color.id) : Value.absent(),
-    ));
+    int id, {
+    String? name,
+    KhaataColors? color,
+  }) async {
+    await (db.update(db.categories)..where((t) => t.id.equals(id))).write(
+      CategoriesCompanion(
+        name: name != null ? Value(name) : Value.absent(),
+        color: color != null ? Value(color.id) : Value.absent(),
+      ),
+    );
   }
 
   /// Deletes a category..
@@ -64,7 +69,7 @@ class CategoryRepository {
 
   /// Stream all categories sorted by total amount (computed from transactions)
   /// in descending order.
-  /// 
+  ///
   /// The result is list of (Category, int, int) where last two elements are incoming
   /// and (absolute value of) outgoing amounts of corresponding category respectively.
   Stream<List<(Category, int, int)>> watchTopCategories(
@@ -90,20 +95,29 @@ class CategoryRepository {
 
     if (accountIds.isNotEmpty) {
       query = query..where(db.transactions.accountId.isIn(accountIds));
+    } else {
+      query = query
+        ..join([
+          innerJoin(
+            db.accounts,
+            db.accounts.id.equalsExp(db.transactions.accountId),
+          ),
+        ])
+        ..where(db.accounts.isolatedAccount.equals(false));
     }
 
     if (after != null) {
-      query = query..where(db.transactions.createdAt.isBiggerOrEqualValue(after));
+      query = query
+        ..where(db.transactions.createdAt.isBiggerOrEqualValue(after));
     }
 
     if (before != null) {
-      query = query..where(db.transactions.createdAt.isSmallerOrEqualValue(before));
+      query = query
+        ..where(db.transactions.createdAt.isSmallerOrEqualValue(before));
     }
 
-    query..addColumns([
-        incomeSum,
-        outgoingSum,
-      ])
+    query
+      ..addColumns([incomeSum, outgoingSum])
       ..groupBy([db.categories.id])
       ..orderBy([
         OrderingTerm(
@@ -119,11 +133,8 @@ class CategoryRepository {
         final income = row.read(incomeSum) ?? 0;
         final outgoing = row.read(outgoingSum) ?? 0;
 
-        return (
-          category,
-          income,
-          outgoing.abs(),
-        );
+        return (category, income, outgoing.abs());
       }).toList();
     });
-}}
+  }
+}
